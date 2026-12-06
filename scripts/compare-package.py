@@ -86,9 +86,11 @@ def needed_libs(elf: Path) -> list[str]:
         return sorted(set(needs))
 
     # fallback: ldd (less precise, but better than nothing)
+    print(f"warning: falling back to ldd for {elf.name}", file=sys.stderr)
     try:
         result = subprocess.run(["ldd", str(elf)], check=True, capture_output=True, text=True)
     except (OSError, subprocess.CalledProcessError):
+        print(f"warning: unable to read ELF dependencies for {elf.name}", file=sys.stderr)
         return ["<unable to read ELF dependencies>"]
     needs = []
     for raw_line in result.stdout.splitlines():
@@ -181,7 +183,11 @@ def main() -> int:
             print(f"error: {name} not found: {path}", file=sys.stderr)
             return 2
 
-    changes = compare(args.new, args.baseline)
+    try:
+        changes = compare(args.new, args.baseline)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"error: package comparison failed: {exc}", file=sys.stderr)
+        return 2
     lines = [f"## Package diff: `{args.new.name}` vs `{args.baseline.name}`", ""]
     if not changes:
         lines.append(

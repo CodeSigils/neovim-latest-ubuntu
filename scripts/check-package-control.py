@@ -61,6 +61,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def validate_version(version: str | None, expected_version: str | None) -> str | None:
+    if expected_version:
+        if version != expected_version:
+            return f"Version must be {expected_version!r}, got {version!r}"
+        return None
+    if not version:
+        return "Version must be present"
+    if version != version.strip() or any(ch.isspace() for ch in version):
+        return f"Version must not contain whitespace, got {version!r}"
+    if not version[0].isdigit():
+        return f"Version must look like a package version, got {version!r}"
+    return None
+
+
 def validate(
     fields: dict[str, str],
     paths: set[str],
@@ -77,12 +91,9 @@ def validate(
     for key, expected in checks.items():
         if fields.get(key) != expected:
             errors.append(f"{key} must be {expected!r}, got {fields.get(key)!r}")
-    version = fields.get("Version")
-    if expected_version:
-        if version != expected_version:
-            errors.append(f"Version must be {expected_version!r}, got {version!r}")
-    elif not version:
-        errors.append("Version must be present")
+    version_error = validate_version(fields.get("Version"), expected_version)
+    if version_error:
+        errors.append(version_error)
     if not fields.get("Section"):
         errors.append("Section must be present")
     depends = fields.get("Depends", "")
@@ -108,7 +119,7 @@ def main() -> int:
     print("==> dpkg-deb -I (forensic control/archive summary)")
     print(run("dpkg-deb", "-I", str(args.deb)))
 
-    expected_version = args.expected_version or None
+    expected_version = (args.expected_version or "").strip() or None
     errors = validate(
         control_fields(args.deb),
         package_paths(args.deb),
