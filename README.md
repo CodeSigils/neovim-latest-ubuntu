@@ -12,8 +12,9 @@ Flatpaks, no AppImages. Just `dpkg -i` and it's installed system-wide.
 
 A [15-minute stable-release workflow](https://github.com/CodeSigils/neovim-latest-ubuntu/actions/workflows/build.yml)
 detects new upstream releases, resolves each release tag to an exact commit, builds and verifies both architectures,
-then publishes automatically unless the upstream comparison detects packaging-critical changes. Those candidates wait
-for approval at the publication step. Issues are created only when release automation fails. Neovim
+then publishes automatically after package, checksum, metadata, SPDX SBOM, and attestation gates pass. Upstream
+packaging-risk changes are still classified and reported in the plan, but they do not block publication. Issues are
+created only when release automation fails. Neovim
 [`master` nightlies](https://github.com/CodeSigils/neovim-latest-ubuntu/actions/workflows/nightly.yml) remain
 artifacts-only and never replace the stable GitHub Release.
 
@@ -24,12 +25,12 @@ release-tag pushes are the only publication-capable triggers.
 
 - Stable Neovim releases are checked every 15 minutes.
 - Each candidate resolves an exact upstream tag commit and must pass native x86_64 and ARM64 package builds.
-- Low-risk releases publish automatically only after package, checksum, metadata, SPDX SBOM, and attestation gates pass.
-- Upstream CMake, CPack, or bundled-dependency changes require approval in `release-reviewed`.
+- Stable releases publish automatically after package, checksum, metadata, SPDX SBOM, and attestation gates pass.
+- Upstream CMake, CPack, or bundled-dependency changes are classified and reported, but do not require approval.
 - Packaging-only rebuilds are manual: provide a reason; the planner proposes the next Debian revision and a
   write-capable preflight rejects draft or tag collisions before native builds begin.
-- Publishing a packaging-only rebuild always requires approval in `release-reviewed`.
-- Missing comparison evidence fails closed to review rather than publishing automatically.
+- Packaging-only rebuilds publish automatically after the same gates pass (no approval wait).
+- Missing comparison evidence is reported in the plan and does not block publication.
 - Published releases are independently downloaded and verified before the workflow reports success.
 - Failures create or update one actionable issue; a later successful run closes it.
 - Nightly builds are artifact-only and never replace the stable GitHub Release.

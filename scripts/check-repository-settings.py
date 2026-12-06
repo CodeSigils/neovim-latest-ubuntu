@@ -73,15 +73,6 @@ def audit(
     if release_auto.get("protection_rules"):
         errors.append("release-auto must not have deployment protection rules")
 
-    release_reviewed = gh_json(f"repos/{repository}/environments/release-reviewed")
-    review_rules = [
-        rule
-        for rule in release_reviewed.get("protection_rules", [])
-        if rule.get("type") == "required_reviewers"
-    ]
-    if not review_rules or not review_rules[0].get("reviewers"):
-        errors.append("release-reviewed must require at least one reviewer")
-
     if immutable_releases_enabled is False:
         errors.append("immutable releases must be enabled")
 

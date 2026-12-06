@@ -122,7 +122,7 @@ class ReleasePlanTests(unittest.TestCase):
         )
         self.assertFalse(plan.requires_review)
 
-    def test_packaging_rebuild_requires_review_before_publication(self) -> None:
+    def test_packaging_rebuild_auto_publishes(self) -> None:
         plan = release_plan.make_plan(
             client=FakeGitHub(),
             mode="manual",
@@ -133,7 +133,7 @@ class ReleasePlanTests(unittest.TestCase):
         )
         self.assertEqual(plan.package_revision, "1")
         self.assertEqual(plan.tag, "v0.12.5-1")
-        self.assertTrue(plan.requires_review)
+        self.assertFalse(plan.requires_review)
         self.assertIn("packaging-only revision v0.12.5-1", plan.reason)
         self.assertIn("refresh package metadata", plan.reason)
         self.assertEqual(plan.rebuild_reason, "refresh package metadata")
@@ -288,7 +288,7 @@ class ReleasePlanTests(unittest.TestCase):
                 rebuild_reason="rebuild",
             )
 
-    def test_packaging_critical_upstream_change_requires_review(self) -> None:
+    def test_packaging_critical_upstream_change_auto_publishes(self) -> None:
         plan = release_plan.make_plan(
             client=FakeGitHub(latest="v0.13.0", changed_files=["cmake/Install.cmake"]),
             mode="scheduled",
@@ -296,10 +296,11 @@ class ReleasePlanTests(unittest.TestCase):
             publish_requested=False,
             repository="CodeSigils/neovim-latest-ubuntu",
         )
-        self.assertTrue(plan.requires_review)
+        self.assertFalse(plan.requires_review)
         self.assertIn("cmake/Install.cmake", plan.reason)
+        self.assertIn("auto-publish", plan.reason)
 
-    def test_unavailable_risk_comparison_requires_review(self) -> None:
+    def test_unavailable_risk_comparison_auto_publishes(self) -> None:
         plan = release_plan.make_plan(
             client=FakeGitHub(invalid_metadata=True),
             mode="scheduled",
@@ -307,8 +308,9 @@ class ReleasePlanTests(unittest.TestCase):
             publish_requested=False,
             repository="CodeSigils/neovim-latest-ubuntu",
         )
-        self.assertTrue(plan.requires_review)
+        self.assertFalse(plan.requires_review)
         self.assertIn("unable to classify", plan.reason)
+        self.assertIn("auto-publish", plan.reason)
 
     def test_legacy_release_baseline_resolves_its_annotated_tag(self) -> None:
         client = FakeGitHub(latest="v0.13.0", metadata_available=False)

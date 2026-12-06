@@ -53,8 +53,8 @@ class RepositorySettingsTests(unittest.TestCase):
     def test_release_protection_and_immutability_drift_are_reported(self) -> None:
         def drifted(path: str) -> dict | list:
             result = configured_response(path)
-            if path.endswith("/environments/release-reviewed"):
-                return {"protection_rules": []}
+            if path.endswith("/environments/release-auto"):
+                return {"protection_rules": [{"type": "required_reviewers"}]}
             return result
 
         with patch.object(repository_settings, "gh_json", side_effect=drifted):
@@ -62,7 +62,7 @@ class RepositorySettingsTests(unittest.TestCase):
                 "owner/repo", repository_settings.REQUIRED_VARIABLES, False
             )
 
-        self.assertIn("release-reviewed must require at least one reviewer", errors)
+        self.assertIn("release-auto must not have deployment protection rules", errors)
         self.assertIn("immutable releases must be enabled", errors)
 
     def test_main_protection_drift_is_reported(self) -> None:

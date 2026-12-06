@@ -102,14 +102,14 @@ Use it to answer two questions quickly:
     - Candidate metadata is independently matched to package hashes and build inputs before publication.
     - SPDX SBOMs are published and separately attested against their architecture-specific packages.
     - A draft with an unexpected or incomplete asset set is never published.
-    - Stable releases publish automatically unless the upstream comparison finds a change to CMake, CPack, or bundled
-      dependencies; those candidates use the protected `release-reviewed` environment.
+    - Stable releases publish automatically after all gates pass. The upstream comparison still classifies CMake, CPack,
+      or bundled-dependency changes and records them in the plan summary, but does not gate publication.
     - Packaging-only rebuilds are a manual `main`-branch operation: the maintainer supplies a reason, and the planner
       proposes the next positive Debian revision. Typed `X.Y.Z-N` suffixes are rejected in manual mode.
     - A write-capable preflight checks draft and tag state before candidates build because GitHub hides drafts from the
       read-only planner. The release job checks again immediately before creating a draft; a rebuild resumes only its
       own run-marked draft and fails closed on every other claim.
-    - Packaging-only publications always use `release-reviewed`, even when the upstream risk comparison is clean.
+    - Packaging-only publications follow the same automated publication policy after the same gates pass.
     - Routine `main` pushes do not start stable package builds; scheduled, manual, and emergency tag-triggered runs
       share one stable-release concurrency lane.
     - Routine release/nightly success creates no issue; release/nightly failures create a self-healing maintainer issue.
@@ -145,11 +145,11 @@ The regression suite runs with `python3 -m unittest discover -s tests -p 'test_*
 
 | Automated                                                                                                        | Manual maintainer action                                                                    |
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 15-minute stable-release detection, exact source resolution, risk classification, and candidate builds on x86_64 and ARM64 | Approve packaging-critical publication in `release-reviewed`                         |
+| 15-minute stable-release detection, exact source resolution, risk classification, and candidate builds on x86_64 and ARM64 | Review plan/risk notes when a release is flagged by packaging-critical changes      |
 | Lint, Python quality, ShellCheck, Actionlint, Zizmor, Hadolint, YAML, dependency, regression, and package checks | Review and merge Dependabot pull requests; native auto-merge is disabled                    |
 | Checksums, build metadata, SPDX SBOMs, attestations, and post-publication verification                           | Decide whether workflow, packaging, script, container, permission, or test changes are safe |
-| Automatic maintenance-release publication after all gates pass                                                   | Investigate failed or ambiguous releases and apply remediation                              |
-| Next-revision selection and pre-draft claim verification for packaging rebuilds                                  | Provide a human-readable rebuild reason; approve publishing rebuilds in `release-reviewed`  |
+| Automatic stable-release publication after all gates pass                                                        | Investigate failed or ambiguous releases and apply remediation                              |
+| Next-revision selection and pre-draft claim verification for packaging rebuilds                                  | Provide a human-readable rebuild reason for packaging-only rebuilds                         |
 | Nightly artifact builds and failure/success issue maintenance                                                    | Review stale branches, superseded PRs, and repository-maintenance reports                   |
 | CodeQL and author-attribution checks on pushes, pull requests, and scheduled runs                                | Respond to vulnerabilities and change release, target, architecture, or branch policies     |
 | Dependabot proposals, action-freshness checks, settings audits, and stale-branch reports                         | Use and validate the emergency tag-based release path when required                         |
@@ -188,9 +188,9 @@ smallest reliable detector. Detection, exact source resolution, package construc
 remain in one workflow graph. This avoids relying on a tag event created by an automation token and keeps the tested
 artifacts attached to the release job that publishes them.
 
-Publication uses two GitHub environments. `release-auto` has no approval rule and handles maintenance releases;
-`release-reviewed` requires maintainer approval for feature releases. The approval occurs after the full candidate
-matrix, so human attention is spent only on the final policy decision.
+Publication uses the `release-auto` environment for automated stable releases. The workflow still keeps the
+`release-reviewed` environment wiring available, but the planner currently marks publishable releases as
+non-review (`requires_review=false`) so stable releases do not wait for approval.
 
 ## When to update this file
 
