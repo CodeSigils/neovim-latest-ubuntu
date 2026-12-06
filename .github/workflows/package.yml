@@ -122,17 +122,13 @@ jobs:
         env:
           DEB_FILE: ${{ matrix.deb_file }}
           DEB_ARCH: ${{ matrix.deb_arch }}
-          SOURCE_VERSION: ${{ inputs.version }}
-          PACKAGE_REVISION: ${{ inputs.package_revision }}
         run: |
-          expected_version="$SOURCE_VERSION"
-          if [[ -n "$PACKAGE_REVISION" ]]; then
-            expected_version+="-$PACKAGE_REVISION"
+          expected_version="$(cat output/EXPECTED_PACKAGE_VERSION)"
+          args=(--deb "output/$DEB_FILE" --expected-arch "$DEB_ARCH")
+          if [[ -n "$expected_version" ]]; then
+            args+=(--expected-version "$expected_version")
           fi
-          python3 scripts/check-package-control.py \
-            --deb "output/$DEB_FILE" \
-            --expected-arch "$DEB_ARCH" \
-            --expected-version "$expected_version"
+          python3 scripts/check-package-control.py "${args[@]}"
 
       - name: Generate checksums and build metadata
         env:
