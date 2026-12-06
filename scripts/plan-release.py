@@ -172,9 +172,7 @@ def requires_risk_review(client: GitHub, repository: str, candidate_commit: str)
             and any(Path(filename).match(pattern) for pattern in RISK_PATHS)
         ]
     except (json.JSONDecodeError, KeyError, OSError, RuntimeError, ValueError) as error:
-        return RiskAssessment(
-            False, f"auto-publish: unable to classify upstream risk ({error})"
-        )
+        return RiskAssessment(False, f"auto-publish: unable to classify upstream risk ({error})")
 
     comparison_label = f"{baseline_commit[:12]}...{candidate_commit[:12]}"
     if risk_files:
