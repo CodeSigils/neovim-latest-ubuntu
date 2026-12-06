@@ -118,6 +118,22 @@ jobs:
             exit 1
           fi
 
+      - name: Assert package control invariants
+        env:
+          DEB_FILE: ${{ matrix.deb_file }}
+          DEB_ARCH: ${{ matrix.deb_arch }}
+          SOURCE_VERSION: ${{ inputs.version }}
+          PACKAGE_REVISION: ${{ inputs.package_revision }}
+        run: |
+          expected_version="$SOURCE_VERSION"
+          if [[ -n "$PACKAGE_REVISION" ]]; then
+            expected_version+="-$PACKAGE_REVISION"
+          fi
+          python3 scripts/check-package-control.py \
+            --deb "output/$DEB_FILE" \
+            --expected-arch "$DEB_ARCH" \
+            --expected-version "$expected_version"
+
       - name: Generate checksums and build metadata
         env:
           DEB_FILE: ${{ matrix.deb_file }}
