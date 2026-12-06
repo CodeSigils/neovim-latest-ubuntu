@@ -123,7 +123,7 @@ jobs:
           DEB_FILE: ${{ matrix.deb_file }}
           DEB_ARCH: ${{ matrix.deb_arch }}
         run: |
-          expected_version="$(cat output/EXPECTED_PACKAGE_VERSION)"
+          expected_version="$(tr -d '[:space:]' < output/EXPECTED_PACKAGE_VERSION)"
           args=(--deb "output/$DEB_FILE" --expected-arch "$DEB_ARCH")
           if [[ -n "$expected_version" ]]; then
             args+=(--expected-version "$expected_version")
@@ -186,27 +186,38 @@ jobs:
 
       - name: Compare package against previous release
         id: package-diff
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           DEB_FILE: ${{ matrix.deb_file }}
+          DEB_ARCH: ${{ matrix.deb_arch }}
           REPO: ${{ github.repository }}
         run: |
           mkdir -p baseline
           if gh release download --repo "$REPO" --pattern "$DEB_FILE" --dir baseline 2>/dev/null; then
+            report="output/PACKAGE-DIFF-${DEB_ARCH}.md"
             status=0
             python3 scripts/compare-package.py \
               --new "output/$DEB_FILE" \
               --baseline "baseline/$DEB_FILE" \
-              --report "output/PACKAGE-DIFF-${{ matrix.deb_arch }}.md" || status=$?
+              --report "$report" || status=$?
             {
-              echo "### Package diff (${{ matrix.deb_arch }})"
-              cat "output/PACKAGE-DIFF-${{ matrix.deb_arch }}.md"
+              echo "### Package diff (${DEB_ARCH})"
+              if [ -f "$report" ]; then
+                cat "$report"
+              else
+                echo "Package diff report was not generated (exit status: $status)."
+              fi
             } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$status" -eq 1 ]; then
+              echo "::warning::Unexpected package differences detected for ${DEB_FILE}. See step summary/artifact."
+              exit 0
+            fi
             exit "$status"
           else
-            echo "### Package diff (${{ matrix.deb_arch }})" >> "$GITHUB_STEP_SUMMARY"
-            echo "No previous release asset '$DEB_FILE' found; skipping package diff." >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "### Package diff (${DEB_ARCH})"
+              echo "No previous release asset '$DEB_FILE' found; skipping package diff."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload artifacts

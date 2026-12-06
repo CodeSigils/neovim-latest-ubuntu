@@ -122,6 +122,51 @@ class PackageControlTests(unittest.TestCase):
         )
         self.assertIn("Version must be present", errors)
 
+    def test_validate_rejects_placeholder_version_without_expected(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "nightly",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version=None
+        )
+        self.assertTrue(any("package version" in error for error in errors))
+
+    def test_validate_rejects_whitespace_version(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "0.13.0 dev",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version=None
+        )
+        self.assertTrue(any("whitespace" in error for error in errors))
+
+    def test_validate_allows_dev_version_without_expected(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "0.13.0-dev+g1234567",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version=None
+        )
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
