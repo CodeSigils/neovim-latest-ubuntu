@@ -143,6 +143,68 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  notify-risk:
+    needs: plan
+    if: >-
+      always() && needs.plan.outputs.should_build == 'true' && needs.plan.outputs.publish == 'true' &&
+      (contains(needs.plan.outputs.reason, 'changes packaging-critical paths') ||
+       contains(needs.plan.outputs.reason, 'unable to classify upstream risk'))
+    runs-on: ${{ vars.RUNNER_X86_64 || 'ubuntu-26.04' }}
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update packaging-risk issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PLAN_REASON: ${{ needs.plan.outputs.reason }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          SOURCE_COMMIT: ${{ needs.plan.outputs.source_commit }}
+        with:
+          script: |
+            const title = 'Packaging risk signal: review upstream packaging changes';
+            const marker = '<!-- packaging-risk-signal -->';
+            const body = [
+              marker,
+              'Automated stable release detected an upstream packaging-risk signal. Publication continues after the normal gates pass; this issue is a non-blocking maintainer signal.',
+              '',
+              `- **Latest run:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              `- **Release tag:** ${process.env.RELEASE_TAG || '(unknown)'}`,
+              `- **Source commit:** ${process.env.SOURCE_COMMIT || '(unknown)'}`,
+              `- **Plan reason:** ${process.env.PLAN_REASON || '(unknown)'}`,
+              '',
+              'Suggested follow-up: review the upstream diff, package diff report, and release metadata/SBOM before the next packaging-sensitive release.',
+            ].join('\n');
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+            const existing = issues.find(issue => issue.title === title);
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body
+              });
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `New packaging-risk signal from run ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId} for ${process.env.RELEASE_TAG || '(unknown)'}: ${process.env.PLAN_REASON || '(unknown)'}`
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body
+              });
+            }
+
   claim-rebuild:
     needs: plan
     if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.rebuild_reason != ''
