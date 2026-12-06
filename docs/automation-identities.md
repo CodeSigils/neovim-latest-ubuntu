@@ -33,8 +33,8 @@ the workflow and job-level `permissions` blocks; unspecified permissions are not
 - The repository has no workflow that creates, merges, rebases, closes, or deletes pull requests.
 - Native Dependabot auto-merge is disabled. A maintainer reviews and merges dependency updates.
 - Merged source branches are deleted by GitHub's repository setting, not by a privileged workflow.
-- Protected `release-reviewed` approval remains a human decision for candidates whose upstream comparison includes
-  packaging-critical paths.
+- Stable releases auto-publish through `release-auto` after all gates pass. The planner still classifies
+  packaging-critical upstream changes and records them in the plan summary for maintainer review.
 
 ## Security guidance
 

@@ -18,10 +18,10 @@ Routine pushes to `main` do not run this workflow. This keeps repository mainten
 concurrency lane; only scheduled runs, manual dispatches, and emergency release-tag pushes can compile or publish a
 stable package.
 
-Every stable release publishes automatically after all gates pass unless the upstream comparison finds a change to
-Neovim's CMake, CPack, or bundled-dependency inputs. Those changes route the publish job to the protected
-`release-reviewed` environment for maintainer approval. Routine detections do not open issues; failures create or
-update a `new-release` issue and a later successful run closes it.
+Every stable release publishes automatically after all gates pass. The upstream comparison still classifies CMake,
+CPack, or bundled-dependency changes and records them in the plan summary, but it does not require maintainer
+approval. Routine detections do not open issues; failures create or update a `new-release` issue and a later successful
+run closes it.
 
 The published GitHub Release—not a Git tag—is the source of truth for whether a version shipped. Repository-level
 immutable-release enforcement protects releases published after the setting was enabled. The legacy `v0.12.5` release
@@ -29,15 +29,12 @@ predates that enforcement and is not retroactively immutable.
 
 ## Normal operation
 
-No maintainer action is required for a maintenance release. Monitor the
+No maintainer action is required for a stable release. Monitor the
 [`Build and release stable Neovim`](https://github.com/CodeSigils/neovim-latest-ubuntu/actions/workflows/build.yml)
 workflow only when it reports a failure.
 
-When a release is waiting for review:
-
-1. Open the pending `release-reviewed` deployment in the workflow run.
-2. Review upstream release notes and the successful package matrix.
-3. Approve the environment deployment to publish after confirming the packaging-impacting upstream changes.
+If an upstream packaging-risk change is reported in the plan summary, review the release notes and build metadata after
+publication (or rerun with `publish` disabled first if you want a candidate-only check).
 
 The release job resumes an existing draft release safely, which makes asset-upload failures retryable without moving or
 reusing a published tag.
@@ -50,7 +47,7 @@ Run the stable workflow from the Actions tab with:
 - `publish`: leave disabled for an artifact-only candidate build; enable it to publish after verification.
 - `rebuild_reason`: a human-readable reason for a packaging-only rebuild; leave empty for a normal upstream release.
 
-Manual publication follows the same risk-based approval policy as scheduled publication. Pre-releases and nightly
+Manual publication follows the same automated publication policy as scheduled publication. Pre-releases and nightly
 versions are intentionally rejected by the stable release planner.
 
 ### Packaging-only rebuilds
@@ -62,12 +59,12 @@ and tag state before candidate builds; it refuses a revision owned by another ru
 it. Do not calculate or type the suffix yourself; a manual `version` containing a suffix is rejected. Manual stable
 dispatches must run from `main`.
 
-Every publishing rebuild requires approval in `release-reviewed`, even when the upstream comparison finds no
-packaging-critical changes. The reason appears in the workflow summary and generated release notes. Immediately before
-creating the draft, the release job re-reads release state with write access, which is required because GitHub hides
-drafts from read-only tokens, and refuses the run if the revision was claimed by another run, published, or tagged
-meanwhile. A failed run can be retried with "Re-run failed jobs" to resume its own draft; a draft owned by a different
-run is never overwritten. Delete an abandoned draft only after deciding not to resume that run.
+Publishing rebuilds follow the same automated publication policy after the same gates pass. The reason appears in the
+workflow summary and generated release notes. Immediately before creating the draft, the release job re-reads release
+state with write access, which is required because GitHub hides drafts from read-only tokens, and refuses the run if
+the revision was claimed by another run, published, or tagged meanwhile. A failed run can be retried with "Re-run
+failed jobs" to resume its own draft; a draft owned by a different run is never overwritten. Delete an abandoned draft
+only after deciding not to resume that run.
 
 Tag pushes matching `v*` remain supported as an emergency compatibility path. Before using that path, run:
 
@@ -202,8 +199,9 @@ revision; do not enter a suffix manually or mutate a published release.
 
 ### Release job is waiting
 
-Packaging-critical upstream changes wait on the `release-reviewed` environment. Review and approve the deployment in
-GitHub Actions.
+Stable releases are configured to auto-publish (`release-auto`). If a release job is waiting, check the run's
+environment/approval state in GitHub Actions and the workflow concurrency group for an older stuck run. Cancel or
+approve the stale run as appropriate, then re-run the failed jobs or dispatch a fresh build.
 
 ### A draft release remains after failure
 

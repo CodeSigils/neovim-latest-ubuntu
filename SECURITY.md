@@ -74,7 +74,7 @@ Published `.deb` artifacts are built inside a **containerised, pinned build envi
 | **YAML syntax validation**     | Workflow files and local composite actions parse correctly                                  | Every applicable policy/package gate                           | Yes                                                        |
 | **actionlint**                 | GitHub Actions schema, expressions, shell fragments, and workflow semantics                 | Every policy/build gate                                        | Yes                                                        |
 | **Dependency consistency**     | README, manifest files, Containerfile, and scripts agree on prerequisites                   | Every applicable policy/package gate                           | Yes                                                        |
-| **Release planner**            | Published upstream release, exact source commit, local release/draft state, next Debian revision, and approval class | Every 15 minutes and on stable CI                              | Yes                                                        |
+| **Release planner**            | Published upstream release, exact source commit, local release/draft state, next Debian revision, and risk classification | Every 15 minutes and on stable CI                              | Yes                                                        |
 | **Release readiness gate**     | Emergency tag-path preflight: upstream tag, release absence, clean synchronized git state   | Manual recovery only                                           | No (outside CI)                                            |
 | **Author attribution guard**   | Commits use the canonical human maintainer identity and contain no AI-agent trailers        | Pushes to `main` and pull requests targeting `main`            | Yes                                                        |
 | **Build matrix**               | x86_64 + aarch64 both must pass; release is blocked if either fails                         | Every build                                                    | Yes                                                        |
@@ -105,9 +105,9 @@ matrix, trigger behavior, and official references.
 - **Candidate-first releases** — scheduled or explicitly requested publication builds and verifies both architectures
   before creating a draft release and tag. Packaging-only rebuilds are manual, require a maintainer reason, compute the
   next unused Debian revision from release state, and recheck that claim immediately before draft creation; publishing
-  one always uses `release-reviewed`. Tag pushes remain an emergency compatibility path. Published tags and assets
-  created after immutable releases were enabled are protected by repository enforcement. The legacy `v0.12.5` release
-  predates the setting and is not retroactively immutable.
+  follows the same automated policy after all gates pass. Tag pushes remain an emergency compatibility path. Published
+  tags and assets created after immutable releases were enabled are protected by repository enforcement. The legacy
+  `v0.12.5` release predates the setting and is not retroactively immutable.
 - **HTTPS-only distribution** — published release and workflow artifacts are served via TLS from GitHub. There is no
   plain-HTTP mirror, no PPA, and no custom repository endpoint.
 - **Fork compatibility** — all CI expressions have hardcoded fallbacks so forks work without configuring repo-level

@@ -172,13 +172,14 @@ def requires_risk_review(client: GitHub, repository: str, candidate_commit: str)
             and any(Path(filename).match(pattern) for pattern in RISK_PATHS)
         ]
     except (json.JSONDecodeError, KeyError, OSError, RuntimeError, ValueError) as error:
-        return RiskAssessment(True, f"review required: unable to classify upstream risk ({error})")
+        return RiskAssessment(False, f"auto-publish: unable to classify upstream risk ({error})")
 
     comparison_label = f"{baseline_commit[:12]}...{candidate_commit[:12]}"
     if risk_files:
         return RiskAssessment(
-            True,
-            f"review required: {comparison_label} changes packaging-critical paths: {', '.join(risk_files)}",
+            False,
+            "auto-publish: "
+            f"{comparison_label} changes packaging-critical paths: {', '.join(risk_files)}",
         )
     return RiskAssessment(
         False, f"auto-publish: {comparison_label} has no packaging-critical changes"
@@ -257,10 +258,10 @@ def _assess_plan(
         assessment = RiskAssessment(False, "release already published with required assets")
 
     if state.version.package_revision and state.publish and state.should_build:
-        reason = f"review required: packaging-only revision {state.version.tag}"
+        reason = f"auto-publish: packaging-only revision {state.version.tag}"
         if rebuild_reason:
             reason = f"{reason} (reason: {rebuild_reason})"
-        return RiskAssessment(True, f"{reason}; {assessment.summary}")
+        return RiskAssessment(False, f"{reason}; {assessment.summary}")
     if rebuild_reason and state.should_build:
         return RiskAssessment(
             False,
