@@ -63,6 +63,65 @@ class PackageControlTests(unittest.TestCase):
         self.assertIn("./usr/bin/nvim", paths)
         self.assertIn("./usr/bin/ex -> vim", paths)
 
+    def test_validate_accepts_stable_expected_version(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "0.12.7",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version="0.12.7"
+        )
+        self.assertEqual(errors, [])
+
+    def test_validate_rejects_wrong_expected_version(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "0.13.0",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version="nightly"
+        )
+        self.assertTrue(any("Version must be" in error for error in errors))
+
+    def test_validate_allows_nightly_without_expected_version(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Version": "0.13.0",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version=None
+        )
+        self.assertEqual(errors, [])
+
+    def test_validate_requires_version_when_not_expected(self) -> None:
+        fields = {
+            "Package": "neovim",
+            "Architecture": "amd64",
+            "Maintainer": "CodeSigils <codesigils@users.noreply.github.com>",
+            "Section": "devel",
+            "Depends": "libc6 (>= 2.38)",
+        }
+        paths = {"./usr/bin/nvim", "./usr/share/nvim/runtime/doc/help.txt"}
+        errors = check_package_control.validate(
+            fields, paths, expected_arch="amd64", expected_version=None
+        )
+        self.assertIn("Version must be present", errors)
+
 
 if __name__ == "__main__":
     unittest.main()
