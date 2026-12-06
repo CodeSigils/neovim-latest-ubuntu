@@ -172,6 +172,31 @@ jobs:
             neovim-builder \
             bash /tmp/check-lintian.sh "/output/$DEB_FILE" /tmp/lintian-allowlist.txt
 
+      - name: Compare package against previous release
+        id: package-diff
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEB_FILE: ${{ matrix.deb_file }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p baseline
+          if gh release download --repo "$REPO" --pattern "$DEB_FILE" --dir baseline 2>/dev/null; then
+            status=0
+            python3 scripts/compare-package.py \
+              --new "output/$DEB_FILE" \
+              --baseline "baseline/$DEB_FILE" \
+              --report "output/PACKAGE-DIFF-${{ matrix.deb_arch }}.md" || status=$?
+            {
+              echo "### Package diff (${{ matrix.deb_arch }})"
+              cat "output/PACKAGE-DIFF-${{ matrix.deb_arch }}.md"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          else
+            echo "### Package diff (${{ matrix.deb_arch }})" >> "$GITHUB_STEP_SUMMARY"
+            echo "No previous release asset '$DEB_FILE' found; skipping package diff." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -181,4 +206,5 @@ jobs:
             output/SHA256SUMS-*
             output/BUILD-METADATA-*.json
             output/SBOM-*.spdx.json
+            output/PACKAGE-DIFF-*.md
           retention-days: ${{ inputs.retention_days }}
