@@ -417,7 +417,7 @@ jobs:
   verify-published:
     name: Verify published release
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true' && needs.release.result == 'success'
+    if: always() && needs.plan.outputs.publish == 'true' && needs.release.result == 'success'
     runs-on: ${{ vars.RUNNER_X86_64 || 'ubuntu-26.04' }}
     timeout-minutes: 10
     permissions:
@@ -507,7 +507,8 @@ jobs:
       needs.claim-rebuild.result == 'failure' ||
       (needs.plan.outputs.publish == 'true' &&
       (needs.package.result == 'failure' || needs.release.result == 'failure' ||
-      needs.verify-published.result == 'failure')))
+      needs.verify-published.result == 'failure' ||
+      (needs.release.result == 'success' && needs.verify-published.result == 'skipped'))))
     runs-on: ${{ vars.RUNNER_X86_64 || 'ubuntu-26.04' }}
     timeout-minutes: 5
     permissions:
@@ -557,7 +558,7 @@ jobs:
 
   report-success:
     needs: [plan, release, verify-published]
-    if: needs.plan.outputs.publish == 'true' && needs.release.result == 'success' && needs.verify-published.result == 'success'
+    if: always() && needs.plan.outputs.publish == 'true' && needs.release.result == 'success' && needs.verify-published.result == 'success'
     runs-on: ${{ vars.RUNNER_X86_64 || 'ubuntu-26.04' }}
     timeout-minutes: 5
     permissions:
