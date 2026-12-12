@@ -132,8 +132,9 @@ The reusable package workflow applies the same architecture matrix and verificat
 
 Stable packages use `CMAKE_BUILD_TYPE=Release`, a commit-derived `SOURCE_DATE_EPOCH`, and stripping for executables and
 generated parser libraries; nightlies use `RelWithDebInfo` and retain diagnostic symbols. Stable builds also run
-Lintian. Project-owned packaging findings are fixed, reviewed upstream-content tags are explained in
-`scripts/lintian-allowlist.txt`, and any new tag fails the build.
+Lintian. Project-owned packaging findings are fixed; reviewed upstream-content exceptions are explained in
+`scripts/lintian-allowlist.txt`. Entries may allow a tag globally or a tag for one exact path. Unlisted findings fail
+the build, including the same tag on a different path when only a path-specific exception exists.
 
 ## Routine maintenance
 
@@ -143,7 +144,7 @@ Lintian. Project-owned packaging findings are fixed, reviewed upstream-content t
 | Hosted runner label           | `RUNNER_X86_64` / `RUNNER_AARCH64` repository variables              | Native package matrix                                              |
 | GitHub Action                 | Full SHA in the workflow; Dependabot proposes updates                | Policy, CodeQL, and native matrix when packaging logic changes     |
 | Python validation tool        | Exact version in `requirements-dev.txt`                              | Policy workflow                                                    |
-| Lintian baseline              | `scripts/lintian-allowlist.txt` with a reason for each inherited tag | Both stable architectures; never add a tag solely to make CI green |
+| Lintian baseline              | `scripts/lintian-allowlist.txt` with a reason for each reviewed exception | Both stable architectures; never add an exception solely to make CI green |
 | Release asset contract        | Planner, package workflow, release workflow, and tests               | Full stable candidate build                                        |
 
 The weekly repository-maintenance workflow reports action freshness and checks token-readable labels and Actions
