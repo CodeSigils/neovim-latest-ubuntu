@@ -83,7 +83,7 @@ Use it to answer two questions quickly:
 
 8. **Package-policy regression control**
    - Project-owned CPack metadata, documentation, and stripping findings are fixed in the packaging layer.
-   - Only reviewed upstream-content Lintian tags remain in the small allowlist; any new error or warning tag blocks.
+   - Only reviewed upstream-content Lintian findings remain in the small allowlist; unlisted findings block.
 
 9. **Security posture**
    - CI includes ShellCheck, Hadolint, CodeQL, and Dependabot.
@@ -180,8 +180,8 @@ storage; it is not the canonical runtime-test environment.
 
 This remains an upstream CPack convenience package rather than a Debian archive submission. The project corrects
 metadata and documentation it owns, while legacy-encoding, parser-linkage, and manual-page-layout findings inherited
-from upstream are reviewed by tag. A new Lintian tag fails the matrix and requires either a fix or an explicit baseline
-decision.
+from upstream are reviewed by tag or, where appropriate, by tag and exact path. An unlisted finding fails the matrix and
+requires either a fix or an explicit baseline decision.
 
 ### Candidate-first automation
 
