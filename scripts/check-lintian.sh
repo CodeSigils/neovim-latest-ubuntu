@@ -19,7 +19,7 @@ if [[ "$status" -eq 0 ]]; then
 fi
 
 mapfile -t findings < <(
-  sed -nE 's/^[EW]: [^:]+: ([^ ]+).*/\1/p' "$REPORT" | sort -u
+  sed -nE 's/^[EW]: [^:]+: ([^ ]+)( \[[^]]+\])?.*/\1\2/p' "$REPORT" | sort -u
 )
 
 if ((${#findings[@]} == 0)); then
@@ -28,9 +28,10 @@ if ((${#findings[@]} == 0)); then
 fi
 
 unexpected=()
-for tag in "${findings[@]}"; do
-  if ! grep -Fxq "$tag" "$ALLOWLIST"; then
-    unexpected+=("$tag")
+for finding in "${findings[@]}"; do
+  tag="${finding%% *}"
+  if ! grep -Fxq "$tag" "$ALLOWLIST" && ! grep -Fxq "$finding" "$ALLOWLIST"; then
+    unexpected+=("$finding")
   fi
 done
 

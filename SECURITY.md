@@ -57,7 +57,8 @@ Published `.deb` artifacts are built inside a **containerised, pinned build envi
 - **Build metadata** — releases produced by the current pipeline record upstream and packaging commits, target image
   digest, architecture, package version, and artifact hash. Publication recomputes and verifies those bindings.
 - **Package policy** — stable packages use standard CPack metadata, documentation, commit-derived package timestamps,
-  and stripping. The remaining reviewed upstream-content Lintian findings stay visible; any new tag blocks publication.
+  and stripping. Reviewed upstream-content Lintian findings stay visible; unlisted findings block publication, including
+  a finding at another path when the exception names a specific path.
 
 ## Automated Scanners & Agents
 

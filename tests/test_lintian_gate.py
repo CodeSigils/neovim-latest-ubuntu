@@ -42,6 +42,16 @@ class LintianGateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("New lintian findings", result.stdout)
 
+    def test_path_specific_finding_does_not_allow_other_paths(self) -> None:
+        allowed = "script-not-executable [usr/share/nvim/runtime/scripts/remote_ssh.sh]\n"
+        for path, expected in (
+            ("usr/share/nvim/runtime/scripts/remote_ssh.sh", 0),
+            ("usr/share/nvim/runtime/scripts/other.sh", 1),
+        ):
+            with self.subTest(path=path):
+                result = self.run_gate(f"W: neovim: script-not-executable [{path}]", allowed)
+                self.assertEqual(result.returncode, expected, result.stdout)
+
     def test_operational_failure_cannot_be_mistaken_for_a_clean_report(self) -> None:
         result = self.run_gate("lintian: package could not be read", "known-finding\n")
         self.assertEqual(result.returncode, 2, result.stdout)
