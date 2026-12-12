@@ -1,6 +1,6 @@
 # Repository validation tools. Dependabot keeps these exact pins current.
 PyYAML==6.0.4
-coverage==7.17.4
+coverage==7.18.0
 ruff==0.17.6
-ty==0.0.108
+ty==1.2.0
 zizmor==1.33.1
