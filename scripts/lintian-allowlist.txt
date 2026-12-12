@@ -9,3 +9,5 @@ copyright-without-copyright-notice
 shared-library-lacks-prerequisites
 # Upstream installs the cross-platform nvim.1 source without Debian gzip policy.
 uncompressed-manual-page
+# Upstream reads this script as data and sends it to the remote shell over SSH.
+script-not-executable [usr/share/nvim/runtime/scripts/remote_ssh.sh]
