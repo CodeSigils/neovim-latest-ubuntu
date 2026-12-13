@@ -124,10 +124,13 @@ sudo apt install ninja-build gettext cmake curl jq git build-essential
 The manifest is deliberately package-name based instead of duplicating version minima that can drift from Ubuntu and
 upstream Neovim. For non-Ubuntu hosts, follow upstream
 [BUILD.md](https://github.com/neovim/neovim/blob/master/BUILD.md).
+Current Neovim master also requires Zig 0.17.x to build bundled libghostty-vt. For manual builds, install a compatible
+Zig from [ziglang.org](https://ziglang.org/download/) and make it available on `PATH`; older stable versions may not
+require it. The container pins Zig 0.17.1 and verifies its architecture-specific download checksum.
 
 > The CI/container image installs the same manual build list plus extra automation packages from
 > [`deps/ubuntu-ci-extra-deps.txt`](./deps/ubuntu-ci-extra-deps.txt) (`ca-certificates`, `file`, `lintian`, `lua5.1`,
-> `sudo`) for HTTPS fetches, packaging inspection, package-policy audit, and `test.sh` execution.
+> `sudo`, `xz-utils`) for HTTPS fetches, packaging inspection, archive extraction, package-policy audit, and `test.sh` execution.
 > `scripts/check-dependencies.py` enforces that the README, dependency manifests, `Containerfile`, and `.dockerignore`
 > stay aligned.
 

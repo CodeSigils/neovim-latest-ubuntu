@@ -31,6 +31,24 @@ RUN /bin/bash -o pipefail -c '\
       && rm -rf /var/lib/apt/lists/* /tmp/deps \
     '
 
+# Zig builds Neovim's bundled libghostty-vt. Checksums are from Zig's
+# official 0.17.1 download index; update both architectures together.
+# hadolint ignore=DL4006
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) zig_arch=x86_64; zig_sha256=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a ;; \
+      arm64) zig_arch=aarch64; zig_sha256=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 ;; \
+      *) echo 'Unsupported Zig architecture' >&2; exit 1 ;; \
+    esac; \
+    curl --fail --silent --show-error --location --retry 3 \
+      "https://ziglang.org/download/0.17.1/zig-${zig_arch}-linux-0.17.1.tar.xz" -o /tmp/zig.tar.xz; \
+    echo "${zig_sha256}  /tmp/zig.tar.xz" | sha256sum --check; \
+    mkdir -p /opt/zig; \
+    tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1; \
+    ln -s /opt/zig/zig /usr/local/bin/zig; \
+    rm /tmp/zig.tar.xz; \
+    zig version
+
 COPY --chmod=755 build.sh /usr/local/bin/build-neovim
 COPY scripts/install-package-docs.cmake /usr/local/share/neovim-packaging/install-package-docs.cmake
 
