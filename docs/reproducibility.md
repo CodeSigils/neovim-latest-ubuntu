@@ -43,8 +43,9 @@ source commit. The default `latest` version and Ubuntu apt indexes intentionally
 | CMake generator    | Upstream Makefile                                          | Auto-detects Ninja                            |
 | CPack config       | Upstream `cmake.packaging/CMakeLists.txt`                  | Ships with Neovim                             |
 
-Building inside the container reduces host-specific variation: all build prerequisites come from the selected Ubuntu
-image's apt repositories. The digest fixes the base-image identity, but apt package indexes are rolling by default. Set
+Building inside the container reduces host-specific variation: Ubuntu packages come from the selected image's apt
+repositories, and Zig 0.17.1 comes from a pinned, checksum-verified architecture-specific upstream archive. The digest
+fixes the base-image identity, but apt package indexes are rolling by default. Set
 the optional `UBUNTU_APT_SNAPSHOT=YYYYMMDDTHHMMSSZ` build argument to use a dated Ubuntu snapshot and record that
 timestamp when stronger replayability is required. A snapshot removes one rolling input; it does not by itself make the
 output byte-for-byte reproducible.

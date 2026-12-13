@@ -5,3 +5,4 @@ file
 lintian
 lua5.1
 sudo
+xz-utils
